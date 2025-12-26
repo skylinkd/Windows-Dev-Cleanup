@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiskFlow Pro // Windows Dev Cleanup</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.5);
+            --accent: #06b6d4;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --safe: #10b981;
+            --caution: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+            --code-bg: #000000;
+            --radius: 12px;
+            --font-mono: 'Cascadia Code', 'Consolas', monospace;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-light: #f8fafc;
+            --text: #0f172a;
+            --text-dim: #64748b;
+            --border: #e2e8f0;
+            --code-bg: #1e293b;
+        }
+
+        * { box-sizing: border-box; transition: background 0.2s, border 0.2s; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--surface-light); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        /* Header */
+        header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-area { display: flex; align-items: center; gap: 12px; }
+        .logo-icon { 
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            width: 32px; height: 32px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: white;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            gap: 4px;
+            background: var(--surface);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            padding: 6px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .nav-btn.active {
+            background: var(--surface-light);
+            color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Layout */
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1300px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 1000px) {
+            .app-container { grid-template-columns: 1fr; }
+            header { flex-direction: column; gap: 1rem; }
+        }
+
+        /* Wizard Cards */
+        .wizard-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        .wizard-card:hover { border-color: var(--primary); }
+
+        .card-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .step-num {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .badge {
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .badge-safe { background: rgba(16, 185, 129, 0.1); color: var(--safe); border: 1px solid var(--safe); }
+        .badge-caution { background: rgba(245, 158, 11, 0.1); color: var(--caution); border: 1px solid var(--caution); }
+
+        /* Code & Terminal Blocks */
+        .terminal {
+            background: var(--code-bg);
+            border-radius: 8px;
+            margin: 1rem 0;
+            position: relative;
+            border: 1px solid var(--border);
+        }
+
+        .terminal-header {
+            background: var(--surface-light);
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            display: flex;
+            justify-content: space-between;
+            border-radius: 7px 7px 0 0;
+            color: var(--text-dim);
+        }
+
+        .terminal-body {
+            padding: 12px;
+            color: #39ff14; /* Cyber green */
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface-light);
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .btn-primary { background: var(--primary); color: white; border: none; }
+        .btn-sm { padding: 4px 10px; font-size: 0.75rem; }
+
+        /* Win+R Instruction Box */
+        .win-r-box {
+            background: rgba(59, 130, 246, 0.05);
+            border: 1px dashed var(--primary);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .kbd {
+            background: var(--text);
+            color: var(--bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 800;
+        }
+
+        /* Checklist Component */
+        .checklist {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .check-row input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .check-row.completed span {
+            text-decoration: line-through;
+            color: var(--text-dim);
+        }
+
+        /* Sidebar Stats */
+        .sidebar { position: sticky; top: 100px; height: fit-content; }
+        
+        .stat-card {
+            background: linear-gradient(135deg, var(--surface), var(--bg));
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-circle-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: var(--surface-light);
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .input-group {
+            margin-top: 15px;
+        }
+        .input-group label { display: block; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 5px; }
+        .input-group input {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .hidden { display: none; }
+        
+        .emergency-mode {
+            border: 2px solid var(--danger) !important;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* Success Message */
+        #recovery-summary {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--safe);
+            text-align: center;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+<header>
+    <div class="logo-area">
+        <div class="logo-icon">D</div>
+        <div>
+            <div style="font-weight: 800; font-size: 1.1rem; letter-spacing: -0.5px;">DiskFlow <span style="color:var(--primary)">Pro</span></div>
+            <div style="font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase;">Dev Cleanup Assistant</div>
+        </div>
+    </div>
+
+    <nav>
+        <button class="nav-btn active" onclick="setTab('wizard')">Wizard</button>
+        <button class="nav-btn" onclick="setTab('quick')">Commands</button>
+        <button class="nav-btn" onclick="setTab('paths')">Safety</button>
+        <button class="nav-btn" onclick="setTab('prevent')">Prevention</button>
+        <button class="nav-btn" onclick="setTab('logs')">Logs</button>
+    </nav>
+
+    <div style="display: flex; gap: 8px;">
+        <button class="btn btn-sm" onclick="toggleTheme()">🌓</button>
+        <button class="btn btn-sm" id="emergency-btn" onclick="toggleEmergency()" style="color: var(--danger);">🚨 Emergency</button>
+    </div>
+</header>
+
+<div class="app-container">
+    
+    <!-- MAIN CONTENT AREA -->
+    <main id="main-view">
+        
+        <!-- WIZARD TAB -->
+        <div id="tab-wizard">
+            
+            <!-- Step 0 -->
+            <div class="wizard-card" id="step-0">
+                <div class="card-label">
+                    <span class="step-num">Step 00 // Baseline</span>
+                    <span class="badge badge-safe">Safe</span>
+                </div>
+                <h3>Take a Snapshot</h3>
+                <p>Before purging, check your current disk status. Close VS Code and all active Python terminals.</p>
+                
+                <div class="terminal">
+                    <div class="terminal-header"><span>PowerShell</span><button class="btn btn-sm" onclick="copy('Get-PSDrive -PSProvider FileSystem')">Copy</button></div>
+                    <div class="terminal-body">Get-PSDrive -PSProvider FileSystem</div>
+                </div>
+
+                <div class="checklist">
+                    <label class="check-row"><input type="checkbox" onchange="sync(this)"> <span>I recorded my starting free space.</span></label>
+                </div>
+            </div>
+
+            <!-- Step 1 -->
+            <div class="wizard-card" id="step-1" data-impact="high">
+                <div class="card-label">
+                    <span class="step-num">Step 01 // Python Package Cache</span>
+                    <span class="badge badge-safe">High Impact</span>
+                </div>
+                <h3>Purge Pip Cache</h3>
+                <p>Pip stores a copy of every library you install. This can easily occupy 10GB+ of space.</p>
+                
+                <div class="terminal">
+                    <div class="terminal-header"><span>Command Line</span><button class="btn btn-sm" onclick="copy('pip cache purge')">Copy</button></div>
+                    <div class="terminal-body">pip cache purge</div>
+                </div>
+
+                <div class="checklist">
+                    <label class="check-row"><input type="checkbox" onchange="sync(this)"> <span>Pip cache cleared.</span></label>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="wizard-card" id="step-2" data-impact="high">
+                <div class="card-label">
+                    <span class="step-num">Step 02 // Environment Cache</span>
+                    <span class="badge badge-safe">Safe</span>
+                </div>
+                <h3>Clean Conda Packages</h3>
+                <p>Removes unused tarballs and cached index files from your Conda installation.</p>
+                
+                <div class="terminal">
+                    <div class="terminal-header"><span>Command Line</span><button class="btn btn-sm" onclick="copy('conda clean --all -y')">Copy</button></div>
+                    <div class="terminal-body">conda clean --all -y</div>
+                </div>
+
+                <div class="checklist">
+                    <label class="check-row"><input type="checkbox" onchange="sync(this)"> <span>Conda environment cleaned.</span></label>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="wizard-card" id="step-3">
+                <div class="card-label">
+                    <span class="step-num">Step 03 // OS Temporary Files</span>
+                    <span class="badge badge-safe">Safe</span>
+                </div>
+                <h3>Manual Temp Purge</h3>
+                <p>Open the folders below, select all, and delete. <strong>Skip</strong> any files that are currently in use.</p>
+                
+                <div style="display: flex; gap: 8px; margin: 10px 0;">
+                    <button class="btn" onclick="openPath('%temp%')">User Temp</button>
+                    <button class="btn" onclick="openPath('C:\\Windows\\Temp')">System Temp</button>
+                </div>
+
+                <div class="win-r-box">
+                    <div style="font-size: 1.2rem;">💡</div>
+                    <div style="font-size: 0.8rem;">Press <span class="kbd">Win</span> + <span class="kbd">R</span>, paste the path, then <span class="kbd">Ctrl</span>+<span class="kbd">A</span> + <span class="kbd">Del</span></div>
+                </div>
+
+                <div class="checklist">
+                    <label class="check-row"><input type="checkbox" onchange="sync(this)"> <span>Temporary folders emptied.</span></label>
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="wizard-card" id="step-4" data-impact="high">
+                <div class="card-label">
+                    <span class="step-num">Step 04 // AI & GPU Caches</span>
+                    <span class="badge badge-caution">Caution</span>
+                </div>
+                <h3>Deep Model Purge</h3>
+                <p>Manual check for HuggingFace and PyTorch model weights. These are huge but safe to delete (will re-download when needed).</p>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn" onclick="openPath('%USERPROFILE%\\.cache\\huggingface')">HF Models</button>
+                    <button class="btn" onclick="openPath('%USERPROFILE%\\.cache\\torch')">Torch Hub</button>
+                    <button class="btn" onclick="openPath('C:\\ProgramData\\NVIDIA Corporation\\Downloader')" style="grid-column: span 2;">NVIDIA Installer Cache</button>
+                </div>
+
+                <div class="checklist">
+                    <label class="check-row"><input type="checkbox" onchange="sync(this)"> <span>Verified AI/GPU cache folders.</span></label>
+                </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="wizard-card" id="step-5">
+                <div class="card-label">
+                    <span class="step-num">Step 05 // Windows Cleanup</span>
+                    <span class="badge badge-safe">Safe</span>
+                </div>
+                <h3>System Cleanup Utility</h3>
+                <p>Run the native Windows Cleanup tool to remove system-level leftovers like Windows Update logs.</p>
+                
+                <button class="btn btn-primary" onclick="copy('cleanmgr')">Launch Cleanmgr</button>
+
+                <div class="checklist">
+                    <label class="check-row"><input type="checkbox" onchange="sync(this)"> <span>Completed Windows Disk Cleanup.</span></label>
+                </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="wizard-card" id="step-6">
+                <div class="card-label">
+                    <span class="step-num">Step 06 // Results</span>
+                    <span class="badge badge-safe">Verification</span>
+                </div>
+                <h3>Verify Recovered Space</h3>
+                <p>Run Step 0 commands again. Enter your totals below to see the impact.</p>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="input-group">
+                        <label>GB Before</label>
+                        <input type="number" id="gb-before" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>GB After</label>
+                        <input type="number" id="gb-after" placeholder="0">
+                    </div>
+                </div>
+                <button class="btn btn-primary" style="width:100%; margin-top:15px;" onclick="calculateTotal()">Calculate Impact</button>
+                <div id="recovery-summary"></div>
+            </div>
+
+        </div>
+
+        <!-- OTHER TABS -->
+        <div id="tab-quick" class="hidden">
+            <div class="wizard-card">
+                <h3>Admin Power Purge</h3>
+                <p>Copy and run this in a PowerShell Administrator window to execute all safe automated cleans at once.</p>
+                <div class="terminal">
+                    <div class="terminal-header"><span>PowerShell Admin</span><button class="btn btn-sm" onclick="copy('pip cache purge; conda clean --all -y; cleanmgr /sagerun:1')">Copy All</button></div>
+                    <div class="terminal-body">pip cache purge; conda clean --all -y; cleanmgr /sagerun:1</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-paths" class="hidden">
+            <div class="wizard-card">
+                <h3>Safety Reference</h3>
+                <table style="width:100%; border-collapse: collapse; font-size: 0.9rem;">
+                    <tr style="border-bottom: 1px solid var(--border); color: var(--text-dim);">
+                        <th style="text-align:left; padding: 10px;">Folder</th>
+                        <th style="text-align:left; padding: 10px;">Safety</th>
+                    </tr>
+                    <tr><td style="padding:10px;">%temp%</td><td style="color:var(--safe)">🟢 Fully Safe</td></tr>
+                    <tr><td style="padding:10px;">.cache/huggingface</td><td style="color:var(--safe)">🟢 Safe (Redownloads)</td></tr>
+                    <tr><td style="padding:10px;">Windows/Prefetch</td><td style="color:var(--caution)">🟡 Safe (Slows first boot)</td></tr>
+                    <tr><td style="padding:10px;">System32</td><td style="color:var(--danger)">🔴 DEADLY - DO NOT TOUCH</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-prevent" class="hidden">
+            <div class="wizard-card">
+                <h3>Prevention: Moving Caches</h3>
+                <p>Stop your C: drive from filling up by relocating your cache folders to a secondary drive (e.g., Z:).</p>
+                
+                <div class="terminal">
+                    <div class="terminal-header"><span>Set Environment Vars</span></div>
+                    <div class="terminal-body">setx PIP_CACHE_DIR "Z:\pip_cache"
+setx HF_HOME "Z:\hf_cache"
+setx TORCH_HOME "Z:\torch_cache"</div>
+                </div>
+                <button class="btn btn-primary" onclick="copy('setx PIP_CACHE_DIR \"Z:\\pip_cache\"; setx HF_HOME \"Z:\\hf_cache\"; setx TORCH_HOME \"Z:\\torch_cache\"')">Copy All Setx</button>
+                <p><small>Restart terminal or PC to apply changes.</small></p>
+            </div>
+        </div>
+
+        <div id="tab-logs" class="hidden">
+            <div class="wizard-card">
+                <h3>Session Activity</h3>
+                <div id="log-output" style="font-family: var(--font-mono); font-size: 0.8rem; height: 300px; overflow-y: auto; background: var(--code-bg); padding: 15px; border-radius: 8px; color: var(--text-dim);">
+                    [System] Session started...
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SIDEBAR STATS -->
+    <aside class="sidebar">
+        <div class="stat-card">
+            <h3>Progress</h3>
+            <div class="progress-circle-container">
+                <div style="font-size: 2rem; font-weight: 800;" id="progress-text">0%</div>
+                <div class="progress-bar-bg">
+                    <div id="progress-fill"></div>
+                </div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-dim); text-align: center;">Complete the checklist to verify your recovery process.</p>
+        </div>
+
+        <div class="stat-card" style="border-top: 4px solid var(--primary);">
+            <h4>Drive Selector</h4>
+            <input type="text" value="C:\" id="drive-letter" style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); color:white; border-radius:8px;">
+            <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 10px;">We are monitoring dev tools on this volume.</p>
+        </div>
+
+        <div style="text-align: center; font-size: 0.7rem; color: var(--text-dim); padding: 20px;">
+            Standalone App v1.0 // NO CDNs Required<br>
+            User is responsible for all manual deletions.
+        </div>
+    </aside>
+</div>
+
+<script>
+    // Tab Management
+    function setTab(name) {
+        ['wizard', 'quick', 'paths', 'prevent', 'logs'].forEach(t => {
+            document.getElementById('tab-' + t).classList.add('hidden');
+        });
+        document.getElementById('tab-' + name).classList.remove('hidden');
+        
+        document.querySelectorAll('.nav-btn').forEach(b => {
+            b.classList.remove('active');
+            if(b.innerText.toLowerCase() === name) b.classList.add('active');
+        });
+        addLog(`Switched to tab: ${name}`);
+    }
+
+    // Theme Toggle
+    function toggleTheme() {
+        const body = document.body;
+        const current = body.getAttribute('data-theme');
+        body.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+    }
+
+    // Clipboard
+    async function copy(text) {
+        await navigator.clipboard.writeText(text);
+        addLog(`Copied: ${text.substring(0, 30)}...`);
+        
+        // Visual feedback on the event target
+        const btn = event.target;
+        const originalText = btn.innerText;
+        btn.innerText = 'Copied!';
+        setTimeout(() => btn.innerText = originalText, 1500);
+    }
+
+    function openPath(path) {
+        navigator.clipboard.writeText(path);
+        addLog(`Path Copied: ${path}`);
+        alert(`Path copied to clipboard:\n${path}\n\n1. Press Win + R\n2. Ctrl + V to paste\n3. Press Enter`);
+    }
+
+    // Logic for checklists & progress
+    function sync(el) {
+        if(el.checked) el.parentElement.classList.add('completed');
+        else el.parentElement.classList.remove('completed');
+        
+        const all = document.querySelectorAll('.check-row input').length;
+        const checked = document.querySelectorAll('.check-row input:checked').length;
+        const percent = Math.round((checked / all) * 100);
+        
+        document.getElementById('progress-fill').style.width = percent + '%';
+        document.getElementById('progress-text').innerText = percent + '%';
+    }
+
+    // Emergency Mode
+    let emergency = false;
+    function toggleEmergency() {
+        emergency = !emergency;
+        const cards = document.querySelectorAll('.wizard-card[data-impact="high"]');
+        const btn = document.getElementById('emergency-btn');
+        
+        if(emergency) {
+            btn.style.background = 'var(--danger)';
+            btn.style.color = 'white';
+            cards.forEach(c => c.classList.add('emergency-mode'));
+            addLog('EMERGENCY MODE ACTIVATED: Focus on High Impact steps.');
+        } else {
+            btn.style.background = '';
+            btn.style.color = 'var(--danger)';
+            cards.forEach(c => c.classList.remove('emergency-mode'));
+        }
+    }
+
+    // Final Calc
+    function calculateTotal() {
+        const before = parseFloat(document.getElementById('gb-before').value) || 0;
+        const after = parseFloat(document.getElementById('gb-after').value) || 0;
+        const diff = (after - before).toFixed(2);
+        
+        const target = document.getElementById('recovery-summary');
+        target.innerText = `+${diff} GB RECOVERED`;
+        addLog(`Impact Calculated: ${diff} GB saved.`);
+    }
+
+    function addLog(msg) {
+        const log = document.getElementById('log-output');
+        const time = new Date().toLocaleTimeString();
+        log.innerHTML += `<div>[${time}] ${msg}</div>`;
+        log.scrollTop = log.scrollHeight;
+    }
+
+    // Initial log
+    addLog('System initialized. Ready for cleanup.');
+</script>
+
+</body>
+</html>
